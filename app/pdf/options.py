@@ -158,6 +158,38 @@ class FromImagesOptions(PageLayoutOptions):
     pass
 
 
+class CompressPhotoOptions(Opts):
+    target_kb: int = Field(
+        100, ge=5, le=50_000, title="Target size",
+        description="Maximum file size per photo in KB",
+        json_schema_extra=ui(widget="number", unit="KB", help="e.g. 20, 50, 100 or 200 KB"))
+    format: Literal["jpg", "webp"] = Field(
+        "jpg", title="Output format",
+        description="JPG works everywhere; WebP is smaller at the same visual quality",
+        json_schema_extra=ui(widget="segmented", labels={"jpg": "JPG", "webp": "WebP"}))
+    allow_resize: bool = Field(
+        True, title="Resize if needed",
+        description="Scale dimensions down automatically if lowering quality alone cannot reach the target size",
+        json_schema_extra=ui(widget="toggle", label="Resize if needed",
+                             help="Shrinks dimensions only when needed to hit the target KB"))
+    min_quality: int = Field(
+        25, ge=5, le=95, title="Minimum quality",
+        description="Lowest encoder quality tried before scaling dimensions down",
+        json_schema_extra=ui(widget="slider", group="advanced"))
+    max_width: int | None = Field(
+        None, ge=16, le=12_000, title="Max width",
+        description="Optional maximum width in pixels (leave empty to keep original)",
+        json_schema_extra=ui(widget="number", unit="px", group="advanced"))
+    max_height: int | None = Field(
+        None, ge=16, le=12_000, title="Max height",
+        description="Optional maximum height in pixels (leave empty to keep original)",
+        json_schema_extra=ui(widget="number", unit="px", group="advanced"))
+    strip_metadata: bool = Field(
+        True, title="Remove metadata",
+        description="Strip EXIF, GPS and camera info to save extra bytes",
+        json_schema_extra=ui(widget="toggle", group="advanced", label="Remove metadata (EXIF/GPS)"))
+
+
 class ToImagesOptions(Opts):
     mode: Literal["pages", "extract"] = Field(
         "pages", json_schema_extra=ui(widget="segmented", labels={"pages": "Pages to images",
