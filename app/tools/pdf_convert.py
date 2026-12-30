@@ -6,9 +6,17 @@ Office, HTML, PowerPoint and PDF/A conversions run on the docs/renderer services
 from __future__ import annotations
 
 from app.core.registry import Tool, register
-from app.pdf import convert, markdown
+from app.pdf import convert, markdown, photo
 from app.pdf import options as O
 from app.pdf.runner import job
+
+register(Tool(
+    id="pdf.compress_photo", title="Compress photo to exact size", category="Optimize",
+    summary="Shrink photos to a specific KB file size.",
+    inputs=("image",), options=O.CompressPhotoOptions, min_files=1, max_files=photo.MAX_PHOTOS, timeout_s=300,
+    limits={"max_total_mb": 500},
+    run=job(photo.compress_photo, kinds=("image",), mem_mb=1536, timeout_s=300, message="Compressing photos"),
+    outputs="<name>_compressed.jpg|webp (one per photo, plus a ZIP when multiple are uploaded)"))
 
 register(Tool(
     id="pdf.from_images", title="JPG to PDF", category="Convert to PDF",

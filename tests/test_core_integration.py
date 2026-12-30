@@ -22,7 +22,8 @@ EXPECTED = {
     "render": {"pdf.from_html"},
     "pdf_organize": {"pdf.merge", "pdf.split", "pdf.remove_pages", "pdf.extract_pages", "pdf.organize", "pdf.scan"},
     "pdf_docs": {"pdf.compress", "pdf.repair", "pdf.ocr", "pdf.from_office", "pdf.to_pptx", "pdf.to_pdfa"},
-    "pdf_convert": {"pdf.from_images", "pdf.to_images", "pdf.to_word", "pdf.to_excel", "pdf.to_markdown"},
+    "pdf_convert": {"pdf.compress_photo", "pdf.from_images", "pdf.to_images", "pdf.to_word", "pdf.to_excel",
+                    "pdf.to_markdown"},
     "pdf_edit": {"pdf.rotate", "pdf.page_numbers", "pdf.watermark", "pdf.crop", "pdf.edit", "pdf.forms"},
     "pdf_security": {"pdf.unlock", "pdf.protect", "pdf.sign", "pdf.redact", "pdf.compare"},
     "pdf_ai": {"pdf.summarize", "pdf.translate"},
@@ -99,7 +100,7 @@ def test_api_tools_lists_every_registered_tool_with_availability(client):
             assert t["available"] is True, (tool_id, t["reason"])
         if t["engine"] in ENGINE_DOWN:
             assert t["available"] is False and t["reason"], tool_id
-    assert len(listed) == sum(len(ids) for ids in EXPECTED.values()) == 31
+    assert len(listed) == sum(len(ids) for ids in EXPECTED.values()) == 32
     categories = [t["category"] for t in body]
     order = [c for i, c in enumerate(categories) if c not in categories[:i]]
     assert order == list(registry.CATEGORIES)  # contents-page order, every category used
@@ -173,6 +174,23 @@ def test_pdf_rotate_and_convert_images_to_pdf(client):
     result = done(run_job(client, "pdf.from_images", [img1["id"], img2["id"]]))
     assert sum(f["pages"] for f in result["files"]) == 2
     assert all(f["kind"] == "pdf" for f in result["files"])
+
+
+def test_compress_photo_hits_exact_target_size_and_downloads(client):
+    import numpy as np
+
+    rng = np.random.default_rng(7)
+    arr = rng.integers(0, 256, size=(600, 800, 3), dtype=np.uint8)
+    buf = io.BytesIO()
+    Image.fromarray(arr).save(buf, "PNG")
+    (img,) = upload(client, ("passport.png", buf.getvalue(), "image/png"))
+    result = done(run_job(client, "pdf.compress_photo", [img["id"]], {"target_kb": 50, "format": "jpg"}))
+    (out,) = result["files"]
+    assert out["kind"] == "image" and out["format"] == "jpeg" and out["mime"] == "image/jpeg"
+    assert out["name"] == "passport_compressed.jpg"
+    r = client.get(f"/api/files/{out['id']}/download")
+    assert r.status_code == 200 and len(r.content) <= 50 * 1024
+    assert result["data"]["files"][0]["target_reached"] is True
 
 
 def test_pdf_to_images_results_are_images_that_continue_like_uploads(client):
