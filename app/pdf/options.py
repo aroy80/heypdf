@@ -160,9 +160,10 @@ class FromImagesOptions(PageLayoutOptions):
 
 class CompressPhotoOptions(Opts):
     target_kb: int = Field(
-        100, ge=5, le=50_000, title="Target size",
+        100, ge=5, le=100_000, title="Target size",
         description="Maximum file size per photo in KB",
-        json_schema_extra=ui(widget="number", unit="KB", help="e.g. 20, 50, 100 or 200 KB"))
+        json_schema_extra=ui(widget="number", unit="KB",
+                             help="e.g. 20, 50, 100, 200, 500, 1024 or 2048 KB (up to 100000 KB)"))
     format: Literal["jpg", "webp"] = Field(
         "jpg", title="Output format",
         description="JPG works everywhere; WebP is smaller at the same visual quality",
